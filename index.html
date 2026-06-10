@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tokeniza RWA — Aprende a tokenizar la vida real</title>
+<style>
+  :root{
+    --bg1:#0a0e27; --bg2:#15193d; --panel:#1c2150; --panel2:#252b66;
+    --accent:#00e5ff; --accent2:#7c4dff; --gold:#ffc83d; --green:#2ee6a6;
+    --red:#ff5d73; --txt:#eef1ff; --dim:#a6b0e0; --line:#3a4290;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; height:100%;}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    background:radial-gradient(circle at 50% 0%, #1b2150 0%, var(--bg1) 60%);
+    color:var(--txt); overflow-x:hidden; min-height:100%;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  #app{width:100%; max-width:860px; padding:14px; padding-bottom:40px;}
+
+  /* HUD */
+  .hud{
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+    justify-content:space-between; background:var(--panel);
+    border:2px solid var(--line); border-radius:16px; padding:10px 14px; margin-bottom:14px;
+  }
+  .hud .group{display:flex; gap:14px; align-items:center; flex-wrap:wrap;}
+  .stat{display:flex; flex-direction:column; line-height:1;}
+  .stat b{font-size:22px; color:var(--gold);}
+  .stat span{font-size:11px; color:var(--dim); letter-spacing:.5px; text-transform:uppercase;}
+  .stat.pts b{color:var(--green);}
+  .lvlchip{
+    background:linear-gradient(135deg,var(--accent2),var(--accent));
+    color:#06122b; font-weight:bold; padding:6px 12px; border-radius:20px; font-size:14px;
+  }
+  .iconbtn{
+    background:var(--panel2); border:2px solid var(--line); color:var(--txt);
+    border-radius:12px; width:42px; height:42px; font-size:20px; cursor:pointer;
+  }
+  .iconbtn:active{transform:scale(.92);}
+
+  h1{font-size:30px; margin:6px 0; text-align:center;
+     background:linear-gradient(90deg,var(--accent),var(--gold));
+     -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;}
+  .tagline{text-align:center; color:var(--dim); font-size:14px; margin-bottom:18px; letter-spacing:2px;}
+
+  .card{
+    background:var(--panel); border:2px solid var(--line); border-radius:20px;
+    padding:20px; margin-bottom:16px;
+  }
+  .mission{
+    background:linear-gradient(135deg,rgba(124,77,255,.25),rgba(0,229,255,.15));
+    border:2px dashed var(--accent); border-radius:14px; padding:12px 16px; margin-bottom:16px;
+    font-size:17px;
+  }
+  .mission b{color:var(--gold);}
+
+  .btn{
+    border:none; border-radius:14px; padding:14px 22px; font-size:17px; font-weight:bold;
+    cursor:pointer; font-family:inherit; transition:transform .08s;
+    background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#06122b;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn.big{font-size:20px; padding:18px 30px; display:block; margin:0 auto;}
+  .btn.ghost{background:var(--panel2); color:var(--txt); border:2px solid var(--line);}
+  .btn.green{background:linear-gradient(135deg,#1fae7e,var(--green)); color:#04231a;}
+  .btn.red{background:linear-gradient(135deg,#c43b50,var(--red)); color:#2a0006;}
+  .row{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
+
+  /* Tokenizar: pasos */
+  .steps{display:flex; justify-content:space-between; margin-bottom:18px; gap:6px;}
+  .step{flex:1; text-align:center; font-size:11px; color:var(--dim); position:relative;}
+  .step .dot{width:30px;height:30px;border-radius:50%;background:var(--panel2);
+    border:2px solid var(--line); margin:0 auto 6px; display:flex; align-items:center;
+    justify-content:center; font-weight:bold; font-size:14px; color:var(--dim);}
+  .step.active .dot{background:var(--accent); color:#06122b; border-color:var(--accent);
+    box-shadow:0 0 14px var(--accent);}
+  .step.done .dot{background:var(--green); color:#04231a; border-color:var(--green);}
+  .step.active span,.step.done span{color:var(--txt);}
+
+  .asset-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px;}
+  .choice{
+    background:var(--panel2); border:2px solid var(--line); border-radius:16px;
+    padding:16px 10px; text-align:center; cursor:pointer; transition:.12s; font-size:15px;
+  }
+  .choice .emo{font-size:40px; display:block; margin-bottom:6px;}
+  .choice:hover{border-color:var(--accent);}
+  .choice.sel{border-color:var(--gold); background:rgba(255,200,61,.12); box-shadow:0 0 12px rgba(255,200,61,.3);}
+  .choice small{display:block; color:var(--dim); font-size:12px; margin-top:4px;}
+
+  .slider-wrap{margin:18px 0;}
+  input[type=range]{width:100%; height:8px; -webkit-appearance:none; appearance:none;
+    background:var(--line); border-radius:8px; outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:28px; height:28px;
+    border-radius:50%; background:var(--gold); cursor:pointer; box-shadow:0 0 10px var(--gold);}
+  input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--gold);
+    border:none;cursor:pointer;}
+  .bignum{font-size:34px; text-align:center; color:var(--gold); font-weight:bold;}
+  .fraction-vis{display:flex; flex-wrap:wrap; gap:3px; justify-content:center; margin:14px 0; max-height:120px; overflow:hidden;}
+  .frac-piece{width:16px; height:16px; border-radius:3px; background:var(--accent2);}
+
+  .tinput{width:100%; padding:14px; font-size:18px; border-radius:12px; border:2px solid var(--line);
+    background:var(--panel2); color:var(--txt); font-family:inherit; text-align:center;}
+  .tinput:focus{outline:none; border-color:var(--accent);}
+
+  /* Validar: ledger */
+  .ledger{
+    background:#0c1030; border:2px solid var(--line); border-radius:14px; padding:16px;
+    font-family:"Consolas",monospace; font-size:14px; margin-bottom:16px;
+  }
+  .ledger .ln{padding:4px 0; border-bottom:1px dashed #2a3070; color:var(--dim);}
+  .ledger .ln b{color:var(--accent);}
+  .ledger .ln.flag b{color:var(--red);}
+  .token-card{
+    background:linear-gradient(135deg,#1a2050,#101440); border:2px solid var(--accent2);
+    border-radius:16px; padding:16px; margin-bottom:16px; position:relative; overflow:hidden;
+  }
+  .token-card::before{content:"⛓"; position:absolute; right:-10px; top:-14px; font-size:80px; opacity:.07;}
+  .token-card h3{margin:0 0 10px; color:var(--gold);}
+  .token-card .field{display:flex; justify-content:space-between; padding:5px 0; font-size:14px; border-bottom:1px solid #2a3070;}
+  .token-card .field span:first-child{color:var(--dim);}
+
+  .feedback{
+    position:fixed; left:50%; top:22%; transform:translateX(-50%) scale(.6);
+    background:var(--panel); border:3px solid var(--gold); color:var(--txt);
+    padding:18px 30px; border-radius:18px; font-size:20px; font-weight:bold;
+    opacity:0; pointer-events:none; transition:.25s; z-index:50; text-align:center; max-width:90%;
+  }
+  .feedback.show{opacity:1; transform:translateX(-50%) scale(1);}
+  .feedback.good{border-color:var(--green);}
+  .feedback.bad{border-color:var(--red);}
+
+  .toast{
+    position:fixed; right:14px; bottom:14px; background:linear-gradient(135deg,var(--accent2),var(--accent));
+    color:#06122b; padding:14px 18px; border-radius:14px; font-weight:bold; font-size:15px;
+    transform:translateY(140%); transition:.4s; z-index:60; box-shadow:0 6px 20px rgba(0,0,0,.4);
+  }
+  .toast.show{transform:translateY(0);}
+
+  .medals{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
+  .medal{font-size:22px; opacity:.25; filter:grayscale(1); transition:.3s;}
+  .medal.on{opacity:1; filter:none; transform:scale(1.15);}
+
+  .progressbar{height:12px; background:var(--panel2); border-radius:8px; overflow:hidden; margin:8px 0 0; border:1px solid var(--line);}
+  .progressbar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--green)); transition:.4s;}
+
+  /* Final card */
+  .final{
+    background:linear-gradient(160deg,#1a2160,#0c1030); border:3px solid var(--gold);
+    border-radius:22px; padding:26px; text-align:center; box-shadow:0 0 40px rgba(255,200,61,.25);
+  }
+  .ring{width:150px;height:150px;margin:10px auto;position:relative;}
+  .ring svg{transform:rotate(-90deg);}
+  .ring .pct{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:36px; font-weight:bold; color:var(--gold);}
+  .final h2{margin:6px 0; font-size:26px;}
+  .final .tokenname{font-size:22px; color:var(--accent); font-weight:bold; word-break:break-word;}
+  .final .scoreline{font-size:30px; color:var(--green); font-weight:bold; margin:10px 0;}
+  .rankbadge{font-size:18px; color:var(--gold); margin-bottom:10px;}
+
+  .hidden{display:none !important;}
+  .center{text-align:center;}
+  .small{font-size:13px; color:var(--dim);}
+  .lives{font-size:20px; letter-spacing:2px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="group">
+      <div class="lvlchip" id="lvlChip">Nivel 1</div>
+      <div class="stat pts"><b id="ptsVal">0</b><span>Puntos</span></div>
+      <div class="stat"><b id="comboVal">x1</b><span>Combo</span></div>
+      <div class="stat"><b id="accVal">100%</b><span>Aciertos</span></div>
+    </div>
+    <div class="group">
+      <div class="stat" style="align-items:center"><b id="timerVal" style="color:var(--accent)">⏱</b><span>Tiempo</span></div>
+      <div class="lives" id="lives" title="Vidas">💎💎💎</div>
+      <button class="iconbtn" id="soundBtn" title="Sonido">🔊</button>
+    </div>
+  </div>
+
+  <!-- INTRO -->
+  <div id="screenIntro">
+    <h1>⛓ Tokeniza la Vida Real</h1>
+    <div class="tagline">MENOS HYPE · MÁS VALOR</div>
+    <div class="card">
+      <p style="font-size:17px; line-height:1.5">
+        Vas a aprender dos superpoderes de la <b>blockchain</b>:
+      </p>
+      <div class="asset-grid" style="margin:14px 0">
+        <div class="choice"><span class="emo">🏷️</span><b>Tokenizar</b><small>Convertir tus cosas de valor en fichas digitales únicas</small></div>
+        <div class="choice"><span class="emo">🔍</span><b>Validar</b><small>Revisar los tokens de otros y descubrir cuáles son falsos</small></div>
+      </div>
+      <p class="small center">Ganas puntos al hacerlo bien. Si te equivocas o se acaba el tiempo ⏱, pierdes puntos y una 💎.
+      Encadena aciertos para subir el <b>combo 🔥</b> y multiplicar tus puntos. ¡<b>35 niveles</b> del Aprendiz al CASI IMPOSIBLE!
+      Al final verás cuánto aprendiste y el nombre del token que creaste.</p>
+      <label class="small">Tu nombre de explorador (opcional):</label>
+      <input id="playerName" class="tinput" placeholder="Ej: Alex" maxlength="14" style="margin:8px 0 16px">
+      <button class="btn big" id="startBtn">🚀 ¡Empezar!</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="screenGame" class="hidden">
+    <div class="mission" id="missionBox">Tu misión…</div>
+    <div id="stage"></div>
+  </div>
+
+  <!-- FINAL -->
+  <div id="screenFinal" class="hidden"></div>
+
+</div>
+
+<div class="feedback" id="feedback"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============== SONIDO (sin archivos externos) ============== */
+let AC=null, soundOn=true;
+function ac(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); } return AC; }
+function beep(freq,dur,type,vol){
+  if(!soundOn) return;
+  try{
+    const c=ac(); const o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.18,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+(dur||0.18));
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+(dur||0.18));
+  }catch(e){}
+}
+const SFX={
+  click:()=>beep(420,0.07,'square',0.12),
+  good:()=>{beep(660,0.1,'sine',0.2); setTimeout(()=>beep(880,0.14,'sine',0.2),90); setTimeout(()=>beep(1175,0.18,'sine',0.18),200);},
+  bad:()=>{beep(200,0.18,'sawtooth',0.18); setTimeout(()=>beep(140,0.22,'sawtooth',0.16),120);},
+  coin:()=>{beep(988,0.06,'square',0.16); setTimeout(()=>beep(1319,0.18,'square',0.14),70);},
+  level:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.15,'triangle',0.18),i*110));},
+  medal:()=>{[784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,0.2,'sine',0.18),i*130));}
+};
+
+/* ============== ESTADO ============== */
+const G={
+  points:0, lives:3, correct:0, attempts:0,
+  level:1, stepInLevel:0, totalAnswered:0,
+  tokenName:'', medals:{first:false,frac:false,detective:false,clean:false,master:false,combo:false,speed:false,survivor:false},
+  cleanStreak:0, combo:1, maxCombo:1
+};
+let timerId=null, timeLeft=0;
+// 35 niveles generados con dificultad creciente + nombres con sabor gamer
+const LEVEL_NAMES=[
+  "Aprendiz","Novato","Constructor","Minero","Validador","Cazador","Explorador","Forjador",
+  "Centinela","Detective","Arquitecto","Guardián","Hacker Ético","Veterano","Estratega","Élite",
+  "Maestro Junior","Inspector","As del Ledger","Comandante","Leyenda","Pro Player","Sabio Cripto",
+  "Vigía","Titán","Oráculo","Ninja del Token","Campeón","Mítico","Gran Maestro","Sombra",
+  "Ascendido","Inmortal","Final Boss","CASI IMPOSIBLE"
+];
+const LEVELS=[];
+for(let i=1;i<=35;i++){
+  // ritmo rápido: 3-5 retos por nivel; cada vez más validaciones (las difíciles)
+  const tasks = i<=4?3 : (i<=12?4:5);
+  const detectives = Math.min(tasks, Math.max(1, Math.round(i/3)) );
+  LEVELS.push({n:i, name:LEVEL_NAMES[i-1], tasks, detectives});
+}
+// velocidad: temporizador por reto que se acorta con el nivel (para gamers rápidos)
+function timeLimit(){ return Math.max(5, Math.round(16 - G.level*0.32)); }
+
+/* ============== UI HELPERS ============== */
+const $=id=>document.getElementById(id);
+function updHUD(){
+  $('ptsVal').textContent=G.points;
+  $('lvlChip').textContent="Nivel "+G.level+"/35";
+  $('comboVal').textContent="x"+G.combo;
+  $('comboVal').style.color = G.combo>=3?'var(--gold)':(G.combo>=2?'var(--green)':'var(--txt)');
+  const acc = G.attempts? Math.round(G.correct/G.attempts*100):100;
+  $('accVal').textContent=acc+"%";
+  $('lives').textContent='💎'.repeat(Math.max(0,G.lives))+'🖤'.repeat(Math.max(0,3-G.lives));
+}
+function feedback(msg,type){
+  const f=$('feedback'); f.textContent=msg; f.className='feedback show '+(type||'');
+  setTimeout(()=>f.className='feedback',1100);
+}
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.className='toast show';
+  setTimeout(()=>t.className='toast',2200);
+}
+function addPoints(p){
+  // bonus de combo solo para puntos positivos
+  if(p>0) p = Math.round(p * G.combo);
+  G.points=Math.max(0,G.points+p);
+  updHUD();
+}
+function comboUp(){
+  G.combo=Math.min(5,G.combo+1);
+  if(G.combo>G.maxCombo) G.maxCombo=G.combo;
+  if(G.combo>=3){ SFX.coin(); toast('🔥 ¡Combo x'+G.combo+'!'); }
+  if(G.combo>=4 && !G.medals.combo) award('combo','Combo en llamas');
+}
+function comboReset(){ G.combo=1; updHUD(); }
+
+// ---- Temporizador por reto ----
+function startTimer(){
+  stopTimer();
+  timeLeft=timeLimit();
+  $('timerVal').textContent=timeLeft+'s';
+  $('timerVal').style.color='var(--accent)';
+  timerId=setInterval(()=>{
+    timeLeft--;
+    $('timerVal').textContent=timeLeft+'s';
+    if(timeLeft<=3){ $('timerVal').style.color='var(--red)'; beep(300,0.05,'square',0.1); }
+    if(timeLeft<=0){ stopTimer(); timeUp(); }
+  },1000);
+}
+function stopTimer(){ if(timerId){clearInterval(timerId); timerId=null;} }
+function timeUp(){
+  G.attempts++; addPoints(-15); loseLife(); comboReset(); SFX.bad();
+  feedback('⏰ ¡Se acabó el tiempo! −15','bad');
+  updHUD();
+  setTimeout(nextTask,900);
+}
+function loseLife(){
+  G.lives--; G.cleanStreak=0;
+  updHUD();
+  if(G.lives<=0){ G.lives=3; updHUD(); toast('💎 Recargaste vidas. ¡Sigue!'); }
+}
+function award(key,label){
+  if(G.medals[key]) return;
+  G.medals[key]=true; SFX.medal(); toast('🏅 Medalla: '+label);
+}
+
+/* ============== DATOS ============== */
+const ASSETS=[
+  {emo:'🏠',name:'Casa',proof:'La escritura ante notario',real:true},
+  {emo:'🖼️',name:'Cuadro de arte',proof:'El certificado de la obra',real:true},
+  {emo:'🪙',name:'Barra de oro',proof:'El recibo del custodio',real:true},
+  {emo:'🚲',name:'Bicicleta',proof:'La factura de compra',real:true},
+  {emo:'🎸',name:'Guitarra',proof:'El recibo de la tienda',real:true},
+  {emo:'⌚',name:'Reloj de colección',proof:'El certificado de autenticidad',real:true}
+];
+// activos NO tokenizables de verdad (trampa en niveles altos)
+const FAKE_ASSETS=[
+  {emo:'🌈',name:'Un arcoíris',proof:'(nadie puede ser su dueño)',real:false},
+  {emo:'😄',name:'Un sentimiento',proof:'(no se puede custodiar)',real:false},
+  {emo:'☁️',name:'Una nube',proof:'(no tiene dueño real)',real:false}
+];
+
+/* ============== FLUJO PRINCIPAL ============== */
+$('startBtn').onclick=()=>{
+  try{ac().resume();}catch(e){}
+  SFX.click();
+  $('screenIntro').classList.add('hidden');
+  $('screenGame').classList.remove('hidden');
+  nextTask();
+};
+$('soundBtn').onclick=()=>{
+  soundOn=!soundOn; $('soundBtn').textContent=soundOn?'🔊':'🔇';
+  if(soundOn) SFX.click();
+};
+
+// decide qué tarea toca dentro del nivel
+function nextTask(){
+  const L=LEVELS[G.level-1];
+  const total=L.tasks;
+  if(G.stepInLevel>=total){
+    // fin de nivel
+    if(G.level>=LEVELS.length){ showFinal(); return; }
+    G.level++; G.stepInLevel=0; SFX.level();
+    const pct=Math.round(G.level/LEVELS.length*100);
+    feedback('🎉 Nivel '+G.level+'/35: '+LEVELS[G.level-1].name+'!','good');
+    toast('🗺️ Progreso: '+pct+'% del mapa');
+    updHUD();
+    setTimeout(nextTask,650);
+    return;
+  }
+  // mezcla tokenizar y validar; primeros pasos tokenizar, luego validar
+  const isValidate = G.stepInLevel >= (L.tasks - L.detectives);
+  G.stepInLevel++;
+  G.totalAnswered++;
+  if(isValidate) renderValidate(); else renderTokenize();
+}
+
+/* ============== MECÁNICA 1: TOKENIZAR ============== */
+let tk={};
+function renderTokenize(){
+  tk={step:0, asset:null, fractions:1000, name:''};
+  $('missionBox').innerHTML='<b>Tu misión:</b> tokeniza un bien de valor siguiendo los 4 pasos reales.';
+  drawTokenizeStep();
+}
+function stepBar(active){
+  const labels=['Elige el bien','Verifica','Divide en fichas','Emite token'];
+  return '<div class="steps">'+labels.map((l,i)=>{
+    let c=i<active?'done':(i===active?'active':'');
+    return '<div class="step '+c+'"><div class="dot">'+(i<active?'✓':(i+1))+'</div><span>'+l+'</span></div>';
+  }).join('')+'</div>';
+}
+function drawTokenizeStep(){
+  const s=$('stage');
+  const hardMode=G.level>=3; // en niveles altos aparecen trampas
+  if(tk.step===0){
+    // elegir un bien real (con trampas en nivel alto)
+    let pool=[...ASSETS].sort(()=>Math.random()-.5).slice(0,hardMode?3:4);
+    if(hardMode){ pool=pool.slice(0,3).concat([FAKE_ASSETS[Math.floor(Math.random()*FAKE_ASSETS.length)]]); pool.sort(()=>Math.random()-.5);}
+    s.innerHTML=stepBar(0)+'<div class="card"><p style="font-size:17px"><b>Paso 1.</b> Para tokenizar necesitas algo <b>real y con dueño</b>. ¿Qué bien vas a tokenizar?</p><div class="asset-grid" id="aGrid"></div></div>';
+    const grid=$('aGrid');
+    pool.forEach(a=>{
+      const d=document.createElement('div'); d.className='choice';
+      d.innerHTML='<span class="emo">'+a.emo+'</span>'+a.name+'<small>'+a.proof+'</small>';
+      d.onclick=()=>{
+        SFX.click();
+        if(a.real){
+          stopTimer();
+          tk.asset=a; G.correct++; G.attempts++; G.cleanStreak++; comboUp();
+          addPoints(20); SFX.coin(); feedback('✅ ¡Bien! Es real y tiene prueba de dueño. +20','good');
+          if(!G.medals.first) award('first','Primer paso');
+          tk.step=1; updHUD(); setTimeout(drawTokenizeStep,600);
+        }else{
+          G.attempts++; addPoints(-15); loseLife(); comboReset(); SFX.bad();
+          feedback('❌ Eso no se puede tener ni custodiar. −15','bad');
+          updHUD();
+        }
+      };
+      grid.appendChild(d);
+    });
+    startTimer();
+  }
+  else if(tk.step===1){
+    // verificar/custodiar: ordenar o confirmar el custodio
+    s.innerHTML=stepBar(1)+'<div class="card"><p style="font-size:17px"><b>Paso 2.</b> Antes de crear las fichas, alguien confiable debe <b>custodiar y verificar</b> tu '+tk.asset.name.toLowerCase()+' '+tk.asset.emo+'.</p><p class="small">¿Cuál es la prueba correcta de que es tuyo?</p><div class="asset-grid" id="proofGrid"></div></div>';
+    const correct=tk.asset.proof;
+    let opts=[correct,'Una captura de pantalla cualquiera','Decirlo en voz alta'];
+    if(G.level>=4) opts.push('Un mensaje de un desconocido');
+    opts=opts.sort(()=>Math.random()-.5);
+    const pg=$('proofGrid');
+    opts.forEach(o=>{
+      const d=document.createElement('div'); d.className='choice'; d.style.fontSize='14px';
+      d.innerHTML='<span class="emo">📜</span>'+o;
+      d.onclick=()=>{
+        SFX.click();
+        if(o===correct){
+          stopTimer();
+          G.correct++; G.attempts++; G.cleanStreak++; comboUp(); addPoints(20); SFX.coin();
+          feedback('✅ ¡Verificado y custodiado! +20','good'); tk.step=2; updHUD();
+          setTimeout(drawTokenizeStep,600);
+        }else{
+          G.attempts++; addPoints(-15); loseLife(); comboReset(); SFX.bad();
+          feedback('❌ Eso no prueba que sea tuyo. −15','bad'); updHUD();
+        }
+      };
+      pg.appendChild(d);
+    });
+    startTimer();
+  }
+  else if(tk.step===2){
+    stopTimer(); $('timerVal').textContent='∞';
+    // dividir en fracciones con slider
+    s.innerHTML=stepBar(2)+'<div class="card"><p style="font-size:17px"><b>Paso 3.</b> ¡La magia! No puedes partir tu '+tk.asset.name.toLowerCase()+' en pedazos físicos, pero sí en <b>tokens</b>. ¿En cuántas fichas lo divides?</p>'+
+      '<div class="bignum" id="fracNum">1.000 fichas</div>'+
+      '<div class="slider-wrap"><input type="range" id="fracSlider" min="1" max="1000000" value="1000"></div>'+
+      '<div class="fraction-vis" id="fracVis"></div>'+
+      '<p class="small center" id="fracPrice"></p>'+
+      '<button class="btn green" id="fracOk" style="display:block;margin:10px auto">Dividir así →</button></div>';
+    const sl=$('fracSlider');
+    const upd=()=>{
+      const v=parseInt(sl.value);
+      tk.fractions=v;
+      $('fracNum').textContent=v.toLocaleString('es')+ (v===1?' ficha':' fichas');
+      const value=1000000;
+      $('fracPrice').innerHTML='Si tu bien valiera <b>$1.000.000</b>, cada ficha costaría <b>$'+(value/v).toLocaleString('es',{maximumFractionDigits:2})+'</b>. ¡Más fichas = más gente puede tener un pedacito!';
+      const vis=$('fracVis'); vis.innerHTML='';
+      const n=Math.min(60,Math.max(1,Math.round(Math.log10(v)*12)));
+      for(let i=0;i<n;i++){const p=document.createElement('div');p.className='frac-piece';p.style.background=i%2?'var(--accent)':'var(--accent2)';vis.appendChild(p);}
+    };
+    sl.oninput=()=>{upd(); SFX.click();};
+    upd();
+    $('fracOk').onclick=()=>{
+      SFX.coin(); G.correct++; G.attempts++; addPoints(15);
+      if(tk.fractions>=1000) {feedback('✅ ¡Dividido en '+tk.fractions.toLocaleString('es')+' fichas! +15','good'); if(!G.medals.frac) award('frac','Rey de las fracciones');}
+      else feedback('✅ ¡Dividido! +15','good');
+      tk.step=3; updHUD(); setTimeout(drawTokenizeStep,700);
+    };
+  }
+  else if(tk.step===3){
+    // nombrar y emitir
+    s.innerHTML=stepBar(3)+'<div class="card"><p style="font-size:17px"><b>Paso 4.</b> ¡Último paso! Ponle nombre a tu token y emítelo en la <b>blockchain</b> ⛓.</p>'+
+      '<input id="tokenNameInp" class="tinput" maxlength="16" placeholder="Ej: '+tk.asset.name.toUpperCase()+'-TOKEN" style="margin:8px 0">'+
+      '<button class="btn big green" id="emitBtn">⛓ ¡Emitir token!</button>'+
+      '<p class="small center" style="margin-top:10px">Recuerda: el token es el <b>certificado</b>, no el objeto. Como el ticket del guardarropa. 🎟️</p></div>';
+    $('emitBtn').onclick=()=>{
+      stopTimer();
+      let nm=$('tokenNameInp').value.trim();
+      if(!nm){ nm=tk.asset.name.toUpperCase()+'-'+Math.floor(Math.random()*900+100); }
+      G.tokenName=nm; G.correct++; G.attempts++; addPoints(30); SFX.good();
+      feedback('🎉 ¡Token "'+nm+'" emitido en la blockchain! +30','good');
+      updHUD();
+      // animación de "minteo"
+      $('stage').innerHTML='<div class="card center"><div style="font-size:60px" id="mintEmo">'+tk.asset.emo+'➡️🪙</div><h3 style="color:var(--gold)">'+nm+'</h3><p class="small">Registrado para siempre. Nadie lo puede copiar ni borrar.</p></div>';
+      setTimeout(nextTask,1400);
+    };
+  }
+}
+
+/* ============== MECÁNICA 2: VALIDAR TOKENS DE TERCEROS ============== */
+function makeToken(level){
+  // genera un token de un "tercero" con varias señales; decide si es válido o estafa
+  const assets=['Casa en la playa','Cuadro famoso','Oro en barras','Edificio céntrico','Colección de relojes','Terreno agrícola'];
+  const custodians=['Banco verificado','Notaría registrada','Custodio certificado'];
+  const badCustodians=['"Confía en mí" 🤥','Un desconocido en chat','Nadie / desconocido'];
+  const isScam = Math.random() < (0.3 + level*0.08); // más estafas en niveles altos
+  const t={
+    asset: assets[Math.floor(Math.random()*assets.length)],
+    name: 'TKN-'+Math.floor(Math.random()*9000+1000),
+    scam:isScam, flags:[]
+  };
+  // construir campos
+  if(isScam){
+    // mete 1-2 fallos según nivel
+    const possible=[
+      ()=>{t.custodian=badCustodians[Math.floor(Math.random()*badCustodians.length)]; t.flags.push('custodian');},
+      ()=>{t.backing='Nada / solo un meme 🐸'; t.flags.push('backing');},
+      ()=>{t.ledger='No aparece en la blockchain'; t.flags.push('ledger');},
+      ()=>{t.public='Registro privado y oculto 🔒'; t.flags.push('public');}
+    ];
+    const k=Math.min(possible.length, 1+Math.floor(level/2));
+    possible.sort(()=>Math.random()-.5).slice(0,k).forEach(f=>f());
+  }
+  // rellenar campos buenos faltantes
+  if(!t.custodian) t.custodian=custodians[Math.floor(Math.random()*custodians.length)];
+  if(!t.backing) t.backing='Un bien real verificado ✅';
+  if(!t.ledger) t.ledger='Registrado en la blockchain ⛓';
+  if(!t.public) t.public='Cualquiera puede verlo 👀';
+  return t;
+}
+let curTok=null;
+function renderValidate(){
+  curTok=makeToken(G.level);
+  $('missionBox').innerHTML='<b>Tu misión:</b> alguien te ofrece este token RWA. ¿Es de fiar o es una estafa? Revisa cada campo y decide.';
+  const t=curTok;
+  $('stage').innerHTML=
+    '<div class="token-card"><h3>🪙 Token: '+t.name+'</h3>'+
+    '<div class="field"><span>Representa</span><b>'+t.asset+'</b></div>'+
+    '<div class="field"><span>¿Quién custodia el bien real?</span><b style="color:'+(t.flags.includes('custodian')?'var(--red)':'var(--green)')+'">'+t.custodian+'</b></div>'+
+    '<div class="field"><span>¿Qué lo respalda?</span><b style="color:'+(t.flags.includes('backing')?'var(--red)':'var(--green)')+'">'+t.backing+'</b></div>'+
+    '<div class="field"><span>¿Está en la blockchain?</span><b style="color:'+(t.flags.includes('ledger')?'var(--red)':'var(--green)')+'">'+t.ledger+'</b></div>'+
+    '<div class="field"><span>¿El registro es público?</span><b style="color:'+(t.flags.includes('public')?'var(--red)':'var(--green)')+'">'+t.public+'</b></div>'+
+    '</div>'+
+    '<div class="row"><button class="btn green" id="approveBtn">✅ Aprobar (es de fiar)</button>'+
+    '<button class="btn red" id="rejectBtn">🚫 Rechazar (es estafa)</button></div>'+
+    '<p class="small center" style="margin-top:12px">Pista: un token de fiar tiene custodio real, respaldo real, está en la blockchain y es público.</p>';
+
+  $('approveBtn').onclick=()=>judge(false);
+  $('rejectBtn').onclick=()=>judge(true);
+  startTimer();
+}
+function judge(saidScam){
+  stopTimer();
+  SFX.click();
+  const t=curTok; G.attempts++;
+  const right = (saidScam===t.scam);
+  if(right){
+    G.correct++; G.cleanStreak++; comboUp();
+    const speedBonus = timeLeft>timeLimit()*0.5 ? 10 : 0;
+    addPoints(25+speedBonus); SFX.coin();
+    if(speedBonus && !G.medals.speed) award('speed','Rayo veloz');
+    let why = t.scam
+      ? '✅ ¡Lo cazaste! Problemas: '+t.flags.map(f=>({custodian:'sin custodio real',backing:'sin respaldo real',ledger:'no está en la blockchain',public:'registro oculto'}[f])).join(', ')+'. +'+(25+speedBonus)
+      : '✅ ¡Correcto! Custodio real, respaldo real, en la blockchain y público. +'+(25+speedBonus);
+    feedback(why,'good');
+    if(!G.medals.detective) award('detective','Detective de tokens');
+    if(G.cleanStreak>=5 && !G.medals.clean) award('clean','Racha limpia');
+  }else{
+    addPoints(-20); loseLife(); comboReset(); SFX.bad();
+    const explain = t.scam
+      ? '❌ Era una ESTAFA. Fíjate en lo marcado en rojo. −20'
+      : '❌ Este token sí era de fiar. ¡No rechaces los buenos! −20';
+    feedback(explain,'bad');
+  }
+  updHUD();
+  setTimeout(nextTask, right?700:1300);
+}
+
+/* ============== TARJETA FINAL ============== */
+function showFinal(){
+  stopTimer();
+  if(G.lives>=3) award('survivor','Superviviente');
+  if(G.cleanStreak>=8) award('master','Maestro RWA');
+  $('screenGame').classList.add('hidden');
+  const acc = G.attempts? Math.round(G.correct/G.attempts*100):0;
+  let rank, emoji;
+  if(acc>=90){rank='Maestro RWA';emoji='👑';award('master','Maestro RWA');}
+  else if(acc>=75){rank='Validador Experto';emoji='🛡️';}
+  else if(acc>=55){rank='Constructor de Tokens';emoji='🔧';}
+  else{rank='Aprendiz Curioso';emoji='🌱';}
+  const name=($('playerName').value.trim()||'Explorador');
+  const tokenName=G.tokenName||'(no creaste uno)';
+  const circ=2*Math.PI*65;
+  const off=circ*(1-acc/100);
+  const medalsHTML=
+    [['first','🥇','Primer paso'],['frac','🔢','Rey de fracciones'],['detective','🕵️','Detective'],['clean','✨','Racha limpia'],['combo','🔥','Combo en llamas'],['speed','⚡','Rayo veloz'],['survivor','🛟','Superviviente'],['master','👑','Maestro']]
+    .map(m=>'<div class="medal '+(G.medals[m[0]]?'on':'')+'" title="'+m[2]+'">'+m[1]+'</div>').join('');
+
+  $('screenFinal').classList.remove('hidden');
+  $('screenFinal').innerHTML=
+    '<div class="final">'+
+    '<div class="rankbadge">'+emoji+' '+rank+'</div>'+
+    '<h2>¡Bien hecho, '+name+'!</h2>'+
+    '<div class="ring"><svg width="150" height="150">'+
+      '<circle cx="75" cy="75" r="65" stroke="#2a3070" stroke-width="14" fill="none"/>'+
+      '<circle cx="75" cy="75" r="65" stroke="url(#g)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="'+circ+'" stroke-dashoffset="'+circ+'" id="ringFill"/>'+
+      '<defs><linearGradient id="g"><stop offset="0%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#2ee6a6"/></linearGradient></defs>'+
+    '</svg><div class="pct" id="pctTxt">0%</div></div>'+
+    '<p class="small">de lo que enseñamos lo aprendiste</p>'+
+    '<div style="margin:14px 0; padding:14px; background:rgba(0,0,0,.25); border-radius:14px">'+
+      '<div class="small">Token que creaste ⛓</div>'+
+      '<div class="tokenname">'+tokenName+'</div>'+
+    '</div>'+
+    '<div class="scoreline">'+G.points+' puntos</div>'+
+    '<div class="small">Aciertos: '+G.correct+' de '+G.attempts+' · Combo máximo: 🔥x'+G.maxCombo+' · Llegaste al Nivel '+G.level+'/35</div>'+
+    '<div class="medals" style="justify-content:center; margin-top:12px">'+medalsHTML+'</div>'+
+    '<div class="row" style="margin-top:20px">'+
+      '<button class="btn green" id="againBtn">🔄 Volver a jugar</button>'+
+    '</div>'+
+    '<p class="small" style="margin-top:16px; line-height:1.5">Lo real, ahora se puede <b>partir y compartir</b>. Un token prueba que algo es tuyo · tokenizar lo divide en piezas · los RWA respaldan esas piezas con cosas reales. <b>Menos hype, más valor.</b></p>'+
+    '</div>';
+  SFX.level();
+  // animar anillo y porcentaje
+  setTimeout(()=>{ $('ringFill').style.transition='stroke-dashoffset 1.4s ease'; $('ringFill').style.strokeDashoffset=off; },100);
+  let cur=0; const iv=setInterval(()=>{ cur++; $('pctTxt').textContent=cur+'%'; if(cur>=acc) clearInterval(iv); },20);
+  $('againBtn').onclick=()=>location.reload();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+updHUD();
+</script>
+</body>
+</html>
